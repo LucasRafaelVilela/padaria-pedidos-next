@@ -1,0 +1,79 @@
+// Schema do Prisma — Postgres (Neon na Vercel).
+// Modela as mesmas 4 entidades do Laravel original (customers, products,
+// orders, order_items). Nomes de tabela em snake_case p/ bater com migrações
+// legadas, caso a mesma base seja compartilhada.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  pending
+  confirmed
+  cancelled
+}
+
+model Customer {
+  id        Int      @id @default(autoincrement())
+  phone     String   @unique @db.VarChar(20)
+  name      String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  orders Order[]
+
+  @@map("customers")
+}
+
+model Product {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  // hamburguer | hotdog | brioche | baguete | paodesal | especial
+  category  String
+  unit      String   @default("un")
+  sortOrder Int      @default(0) @map("sort_order")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  orderItems OrderItem[]
+
+  @@index([category, sortOrder])
+  @@map("products")
+}
+
+model Order {
+  id                Int         @id @default(autoincrement())
+  customerId        Int         @map("customer_id")
+  orderDate         DateTime    @db.Date @map("order_date")
+  status            OrderStatus @default(confirmed)
+  rawMessage        String?     @map("raw_message") @db.Text
+  whatsappMessageId String?     @unique @map("whatsapp_message_id")
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+
+  customer Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items    OrderItem[]
+
+  @@index([orderDate, customerId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        Int      @id @default(autoincrement())
+  orderId   Int      @map("order_id")
+  productId Int      @map("product_id")
+  quantity  Int
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("order_items")
+}
