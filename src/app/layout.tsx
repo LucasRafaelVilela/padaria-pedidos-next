@@ -14,7 +14,7 @@ export default function RootLayout({
 }): React.ReactElement {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body className="flex min-h-screen flex-col">{children}</body>
     </html>
   );
 }
